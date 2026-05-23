@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>决策树应用展示-电商用户购买预测</title>
+    <style>
+        * {margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif;}
+        body {background-color: #f5f7fa; padding: 40px;}
+        .container {max-width: 1200px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 2px 15px #eee;}
+        h1 {text-align: center; color: #2c3e50; margin-bottom: 30px; font-size: 26px;}
+        h2 {color: #34495e; margin: 20px 0 10px; font-size: 20px; border-left: 4px solid #409eff; padding-left: 10px;}
+        p {color: #666; line-height: 1.8; margin: 10px 0;}
+        .tree-box {width: 100%; padding: 20px; background: #f8f9fa; border-radius: 8px; margin: 20px 0; text-align: center;}
+        .tree-node {margin: 8px 0; font-weight: bold; color: #2c3e50;}
+        .tree-line {color: #409eff; margin: 2px 0;}
+        .case-box {display: flex; gap: 20px; flex-wrap: wrap; margin: 20px 0;}
+        .case-item {flex: 1; min-width: 300px; padding: 15px; background: #f0f7ff; border-radius: 8px;}
+        .case-item h3 {color: #409eff; margin-bottom: 10px; font-size: 16px;}
+        .rule-list {line-height: 2; padding-left: 20px; color: #666;}
+        .use-box {width: 100%; padding: 25px; background: #f0f8ff; border-radius: 8px; margin: 30px 0;}
+        .use-box h3 {color: #1976d2; margin-bottom: 15px;}
+        .item-row {margin: 12px 0;}
+        label {display: inline-block; width: 180px; color: #333; font-weight: 500;}
+        select, input {padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; width: 200px;}
+        .btn {background: #409eff; color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; margin-top: 10px; font-size: 15px;}
+        .btn:hover {background: #2979ff;}
+        .result {margin-top: 20px; padding: 15px; border-radius: 6px; font-size: 16px; font-weight: bold;}
+        .res-success {background: #e8f5e9; color: #2e7d32;}
+        .res-fail {background: #ffebee; color: #c62828;}
+        .process-text {margin-top: 10px; color: #555; font-size: 14px; line-height: 1.8;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>决策树算法应用展示——电商用户购买行为预测</h1>
+
+        <h2>一、场景简介</h2>
+        <p>本页面基于决策树分层判断原理，通过用户浏览时长、是否查看详情、是否对比同类商品三大特征，构建标准化决策规则，精准预测用户下单意愿，可用于电商精准营销、用户意向筛选场景。</p>
+
+        <h2>二、决策树可视化结构</h2>
+        <div class="tree-box">
+            <div class="tree-node">根节点：用户进店浏览</div>
+            <div class="tree-line">↓ 判断用户浏览时长（阈值：3分钟）</div>
+            <div class="tree-node">├─ 浏览时长＜3分钟 → 叶子节点：不购买</div>
+            <div class="tree-node">└─ 浏览时长≥3分钟 → 进入下一级判断</div>
+            <div class="tree-line">↓ 判断是否查看商品详情页</div>
+            <div class="tree-node">├─ 未查看详情页 → 叶子节点：不购买</div>
+            <div class="tree-node">└─ 查看详情页 → 进入下一级判断</div>
+            <div class="tree-line">↓ 判断是否对比同类商品</div>
+            <div class="tree-node">├─ 未对比商品 → 叶子节点：不购买</div>
+            <div class="tree-node">└─ 对比同类商品 → 叶子节点：购买</div>
+        </div>
+
+        <h2>三、决策树在线使用（实操演示）</h2>
+        <div class="use-box">
+            <h3>操作说明：选择用户行为数据，一键触发决策树判断</h3>
+            <div class="item-row">
+                <label>用户浏览时长：</label>
+                <input type="number" id="timeNum" placeholder="输入分钟数" value="4">
+            </div>
+            <div class="item-row">
+                <label>是否查看商品详情：</label>
+                <select id="hasDetail">
+                    <option value="是">是</option>
+                    <option value="否">否</option>
+                </select>
+            </div>
+            <div class="item-row">
+                <label>是否对比同类商品：</label>
+                <select id="hasCompare">
+                    <option value="是">是</option>
+                    <option value="否">否</option>
+                </select>
+            </div>
+            <button class="btn" onclick="runDecision()">运行决策树判断</button>
+            <div id="processBox" class="process-text"></div>
+            <div id="resBox" class="result" style="display: none;"></div>
+        </div>
+
+        <h2>四、核心决策规则</h2>
+        <ul class="rule-list">
+            <li>规则1：用户浏览时长不足3分钟，直接判定无购买意向</li>
+            <li>规则2：浏览时长达标，但未查看商品详情，无购买意向</li>
+            <li>规则3：浏览、详情浏览均达标，但未对比竞品，购买意愿不足</li>
+            <li>规则4：完成时长浏览、详情查看、竞品对比，判定为高意向购买用户</li>
+        </ul>
+
+        <h2>五、实际案例推演展示</h2>
+        <div class="case-box">
+            <div class="case-item">
+                <h3>案例1：高意向用户</h3>
+                <p>用户行为：浏览5分钟、查看详情、对比同类商品</p>
+                <p><strong>决策结果：会购买</strong></p>
+            </div>
+            <div class="case-item">
+                <h3>案例2：浅层浏览用户</h3>
+                <p>用户行为：浏览1分钟、未查看详情页</p>
+                <p><strong>决策结果：不会购买</strong></p>
+            </div>
+            <div class="case-item">
+                <h3>案例3：犹豫型用户</h3>
+                <p>用户行为：浏览4分钟、查看详情、未对比商品</p>
+                <p><strong>决策结果：不会购买</strong></p>
+            </div>
+        </div>
+
+        <h2>六、算法应用优势</h2>
+        <p>1. 逻辑透明：所有决策步骤可视化，无算法黑箱，易于理解展示；</p>
+        <p>2. 高效便捷：无需复杂运算，分层逐级判断，响应速度快；</p>
+        <p>3. 可拓展性强：可新增用户消费能力、复购记录等特征优化精度；</p>
+        <p>4. 落地性强：可直接应用于电商精准营销、用户分层运营。</p>
+    </div>
+
+    <script>
+        function runDecision() {
+            let time = parseFloat(document.getElementById("timeNum").value);
+            let detail = document.getElementById("hasDetail").value;
+            let compare = document.getElementById("hasCompare").value;
+
+            let process = "";
+            let isBuy = false;
+
+            process += "第一步：判断用户浏览时长，阈值3分钟<br/>";
+            if (time < 3) {
+                process += `用户浏览时长${time}分钟 ＜ 3分钟，触发终止条件<br/>`;
+                process += "决策树判定结束，进入叶子节点：不购买";
+                isBuy = false;
+            } else {
+                process += `用户浏览时长${time}分钟 ≥ 3分钟，进入下一级节点判断<br/>`;
+                process += "第二步：判断是否查看商品详情页<br/>";
+                if (detail === "否") {
+                    process += "用户未查看商品详情，触发终止条件<br/>";
+                    process += "决策树判定结束，进入叶子节点：不购买";
+                    isBuy = false;
+                } else {
+                    process += "用户已查看商品详情，进入下一级节点判断<br/>";
+                    process += "第三步：判断是否对比同类商品<br/>";
+                    if (compare === "否") {
+                        process += "用户未对比同类商品，触发终止条件<br/>";
+                        process += "决策树判定结束，进入叶子节点：不购买";
+                        isBuy = false;
+                    } else {
+                        process += "用户已对比同类商品，所有条件满足<br/>";
+                        process += "决策树判定结束，进入叶子节点：会购买";
+                        isBuy = true;
+                    }
+                }
+            }
+
+            document.getElementById("processBox").innerHTML = process;
+            let resBox = document.getElementById("resBox");
+            resBox.style.display = "block";
+            if (isBuy) {
+                resBox.className = "result res-success";
+                resBox.innerText = "✅ 最终决策结果：该用户大概率会下单购买";
+            } else {
+                resBox.className = "result res-fail";
+                resBox.innerText = "❌ 最终决策结果：该用户不会下单购买";
+            }
+        }
+    </script>
+</body>
+</html>
